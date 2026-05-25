@@ -6,6 +6,7 @@ import { FormEvent, Suspense, useState } from "react";
 import { LogIn } from "lucide-react";
 import { enableDemoMode } from "@/lib/demo-mode";
 import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
+import { ensureTeacherContext } from "@/lib/teacher-data";
 import { Card, Page, PageHeader, buttonClass, inputClass, secondaryButtonClass } from "@/components/ui";
 
 function LoginForm() {
@@ -28,6 +29,13 @@ function LoginForm() {
     const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
     if (signInError) {
       setError("Connexion impossible. Vérifiez votre email et votre mot de passe.");
+      return;
+    }
+
+    try {
+      await ensureTeacherContext();
+    } catch (exception) {
+      setError(exception instanceof Error ? exception.message : "Connexion réussie, mais la préparation du profil enseignant a échoué.");
       return;
     }
 

@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { CalendarCheck } from "lucide-react";
-import { loadState, saveState } from "@/lib/storage";
+import { loadCurrentAppState } from "@/lib/state-loader";
+import { saveState } from "@/lib/storage";
+import { saveActivitySessionForCurrentTeacher } from "@/lib/teacher-data";
 import type { AppState } from "@/types";
 import { Card, Page, PageHeader, inputClass } from "@/components/ui";
 
@@ -14,22 +16,38 @@ const sessions = [
 
 export default function ExperimentationPage() {
   const [state, setState] = useState<AppState | null>(null);
-  useEffect(() => setState(loadState()), []);
+  const [warning, setWarning] = useState("");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    loadCurrentAppState().then(({ state: loadedState, warning: loadWarning }) => {
+      setState(loadedState);
+      if (loadWarning) setWarning(loadWarning);
+    });
+  }, []);
   if (!state) return null;
   const currentState = state;
 
-  function assign(activityId: string, sessionId: string) {
+  async function assign(activityId: string, sessionId: string) {
     const next = {
       ...currentState,
       activities: currentState.activities.map((activity) => activity.id === activityId ? { ...activity, sessionId } : activity)
     };
     setState(next);
     saveState(next);
+    setError("");
+    try {
+      await saveActivitySessionForCurrentTeacher(activityId, sessionId);
+    } catch (exception) {
+      setError(exception instanceof Error ? exception.message : "L'association de l'activité à la séance a échoué avec Supabase.");
+    }
   }
 
   return (
     <Page>
       <PageHeader title="Mise en œuvre" subtitle="Organisez une expérimentation courte en trois séances et associez les activités générées au déroulement prévu." />
+      {warning && <p className="mb-4 rounded-lg bg-coral/10 p-3 text-sm text-coral">{warning}</p>}
+      {error && <p className="mb-4 rounded-lg bg-coral/10 p-3 text-sm text-coral">{error}</p>}
       <div className="grid gap-5 lg:grid-cols-3">
         {sessions.map((session) => (
           <Card key={session.id}>

@@ -3,13 +3,20 @@
 import { useEffect, useState } from "react";
 import { Printer } from "lucide-react";
 import { average, groupLabels, weakSkillsByGroup } from "@/lib/analysis";
-import { loadState } from "@/lib/storage";
+import { loadCurrentAppState } from "@/lib/state-loader";
 import type { AppState } from "@/types";
 import { Card, Page, PageHeader, buttonClass } from "@/components/ui";
 
 export default function RapportPage() {
   const [state, setState] = useState<AppState | null>(null);
-  useEffect(() => setState(loadState()), []);
+  const [warning, setWarning] = useState("");
+
+  useEffect(() => {
+    loadCurrentAppState().then(({ state: loadedState, warning: loadWarning }) => {
+      setState(loadedState);
+      if (loadWarning) setWarning(loadWarning);
+    });
+  }, []);
   if (!state) return null;
 
   const preAverage = average(state.students.map((student) => student.totalScore));
@@ -19,6 +26,7 @@ export default function RapportPage() {
     <Page>
       <div className="no-print">
         <PageHeader title="Rapport pédagogique" subtitle="Une synthèse imprimable pour documenter le dispositif, les résultats et les recommandations." />
+        {warning && <p className="mb-4 rounded-lg bg-coral/10 p-3 text-sm text-coral">{warning}</p>}
         <button className={buttonClass} onClick={() => window.print()}><Printer className="h-4 w-4" />Exporter le rapport</button>
       </div>
       <Card className="mt-6 print:shadow-none">

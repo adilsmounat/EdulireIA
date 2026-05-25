@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { Save } from "lucide-react";
 import { skills } from "@/lib/analysis";
-import { loadState, normalizePosttest, saveState } from "@/lib/storage";
+import { loadCurrentAppState } from "@/lib/state-loader";
+import { normalizePosttest, saveState } from "@/lib/storage";
 import { savePosttestForCurrentTeacher } from "@/lib/teacher-data";
 import type { AppState, Skill } from "@/types";
 import { Card, Page, PageHeader, buttonClass, inputClass } from "@/components/ui";
@@ -11,7 +12,15 @@ import { PrePostBar } from "@/components/Charts";
 
 export default function EvaluationPage() {
   const [state, setState] = useState<AppState | null>(null);
-  useEffect(() => setState(loadState()), []);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    loadCurrentAppState().then(({ state: loadedState, warning }) => {
+      setState(loadedState);
+      if (warning) setError(warning);
+    });
+  }, []);
   if (!state) return null;
   const currentState = state;
 
@@ -28,14 +37,19 @@ export default function EvaluationPage() {
     saveState(next);
     try {
       await savePosttestForCurrentTeacher(posttest);
-    } catch {
-      // Les données restent disponibles localement pour la session de démonstration.
+      setMessage("Post-test enregistré avec Supabase.");
+      setError("");
+    } catch (exception) {
+      setMessage("");
+      setError(exception instanceof Error ? exception.message : "La sauvegarde du post-test a échoué. Les données restent disponibles localement pour cette session.");
     }
   }
 
   return (
     <Page>
       <PageHeader title="Évaluation" subtitle="Saisissez les résultats du post-test pour comparer les performances et mesurer les progrès individuels." />
+      {message && <p className="mb-4 rounded-lg bg-teal/10 p-3 text-sm text-teal">{message}</p>}
+      {error && <p className="mb-4 rounded-lg bg-coral/10 p-3 text-sm text-coral">{error}</p>}
       <Card>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[860px] text-sm">

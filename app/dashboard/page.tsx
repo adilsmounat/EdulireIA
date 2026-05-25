@@ -2,15 +2,21 @@
 
 import { useEffect, useState } from "react";
 import { average } from "@/lib/analysis";
-import { loadState } from "@/lib/storage";
+import { loadCurrentAppState } from "@/lib/state-loader";
 import type { AppState } from "@/types";
 import { Card, Page, PageHeader, StatCard } from "@/components/ui";
 import { GroupPie, GroupProgressChart, PrePostBar } from "@/components/Charts";
 
 export default function DashboardPage() {
   const [state, setState] = useState<AppState | null>(null);
+  const [warning, setWarning] = useState("");
 
-  useEffect(() => setState(loadState()), []);
+  useEffect(() => {
+    loadCurrentAppState().then(({ state: loadedState, warning: loadWarning }) => {
+      setState(loadedState);
+      if (loadWarning) setWarning(loadWarning);
+    });
+  }, []);
   if (!state) return null;
 
   const preAverage = average(state.students.map((student) => student.totalScore));
@@ -20,6 +26,7 @@ export default function DashboardPage() {
   return (
     <Page>
       <PageHeader title="Tableau de bord enseignant" subtitle="Une vue synthétique des résultats, des groupes de besoin et des progrès observés." />
+      {warning && <p className="mb-4 rounded-lg bg-coral/10 p-3 text-sm text-coral">{warning}</p>}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Nombre total d'élèves" value={state.students.length} />
         <StatCard label="Moyenne du pré-test" value={`${preAverage}/25`} tone="coral" />

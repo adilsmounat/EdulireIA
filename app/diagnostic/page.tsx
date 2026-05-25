@@ -4,8 +4,9 @@ import { ChangeEvent, FormEvent, useEffect, useState } from "react";
 import { Download, RefreshCcw, Upload, UserPlus, Wand2 } from "lucide-react";
 import { assignGroups, computeTotal, skillLabels, skills } from "@/lib/analysis";
 import { demoState } from "@/lib/demo-data";
+import { loadCurrentAppState } from "@/lib/state-loader";
 import { savePretestForCurrentTeacher } from "@/lib/teacher-data";
-import { clearState, emptyState, loadState, normalizeStudent, saveState } from "@/lib/storage";
+import { clearState, emptyState, normalizeStudent, saveState } from "@/lib/storage";
 import type { AppState, GroupName, StudentResult } from "@/types";
 import { Card, Page, PageHeader, buttonClass, inputClass, secondaryButtonClass } from "@/components/ui";
 import { StudentTable } from "@/components/StudentTable";
@@ -20,7 +21,12 @@ export default function DiagnosticPage() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  useEffect(() => setState(loadState()), []);
+  useEffect(() => {
+    loadCurrentAppState().then(({ state: loadedState, warning }) => {
+      setState(loadedState);
+      if (warning) setError(warning);
+    });
+  }, []);
   if (!state) return null;
   const currentState = state;
 
@@ -32,8 +38,9 @@ export default function DiagnosticPage() {
     setMessage(successMessage);
     try {
       await savePretestForCurrentTeacher(students);
-    } catch {
-      setMessage(`${successMessage} Les données restent enregistrées localement pour cette session.`);
+    } catch (exception) {
+      setMessage(successMessage);
+      setError(exception instanceof Error ? exception.message : "La sauvegarde Supabase a échoué. Les données restent enregistrées localement pour cette session.");
     }
   }
 

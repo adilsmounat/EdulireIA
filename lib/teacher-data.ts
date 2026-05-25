@@ -1,40 +1,74 @@
 "use client";
 
-import { getSupabaseClient } from "@/lib/supabase";
-import type { GeneratedActivity, PostTestResult, StudentResult } from "@/types";
+import { getSupabaseClient, supabaseConfigMessage, supabaseRequestMessage } from "@/lib/supabase";
+import { emptyState } from "@/lib/storage";
+import type { AppState, GeneratedActivity, GroupName, PostTestResult, Skill, StudentResult } from "@/types";
 
 type TeacherContext = {
   teacherId: string;
   classId: string;
 };
 
+type ScoreRow = Record<Skill, number> & {
+  total_score: number;
+};
+
+type PosttestRow = ScoreRow & {
+  progression: number;
+};
+
+type StudentRow = {
+  id: string;
+  name: string;
+  group_name: GroupName | null;
+  pretest_results: ScoreRow[] | null;
+  posttest_results: PosttestRow[] | null;
+};
+
+type ActivityRow = {
+  id: string;
+  group_name: GroupName | null;
+  theme: string | null;
+  skill: Skill | null;
+  difficulty: string | null;
+  question_count: number | null;
+  session_id: string | null;
+  generated_text: string | null;
+  created_at: string | null;
+};
+
 export async function ensureTeacherContext(fullName?: string): Promise<TeacherContext | null> {
   const supabase = getSupabaseClient();
   if (!supabase) return null;
 
-  const { data: authData } = await supabase.auth.getUser();
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (authError) throw new Error(supabaseRequestMessage("La lecture du compte connecté", authError));
+
   const user = authData.user;
   if (!user?.email) return null;
 
   const profileName = fullName || user.user_metadata?.full_name || user.email;
-  const { data: existingTeacher } = await supabase
+  const { data: existingTeacher, error: teacherError } = await supabase
     .from("teachers")
     .select("id")
     .eq("user_id", user.id)
     .maybeSingle();
 
-  let teacherId = existingTeacher?.id;
+  if (teacherError) throw new Error(supabaseRequestMessage("La lecture du profil enseignant", teacherError));
+
+  let teacherId = existingTeacher?.id ? String(existingTeacher.id) : undefined;
   if (!teacherId) {
     const { data: createdTeacher, error } = await supabase
       .from("teachers")
       .insert({ user_id: user.id, full_name: profileName, email: user.email })
       .select("id")
       .single();
-    if (error) throw error;
-    teacherId = createdTeacher.id;
+
+    if (error) throw new Error(supabaseRequestMessage("La création du profil enseignant", error));
+    teacherId = String(createdTeacher.id);
   }
 
-  const { data: existingClass } = await supabase
+  const { data: existingClass, error: classError } = await supabase
     .from("classes")
     .select("id")
     .eq("teacher_id", teacherId)
@@ -42,18 +76,93 @@ export async function ensureTeacherContext(fullName?: string): Promise<TeacherCo
     .limit(1)
     .maybeSingle();
 
-  let classId = existingClass?.id;
+  if (classError) throw new Error(supabaseRequestMessage("La lecture de la classe", classError));
+
+  let classId = existingClass?.id ? String(existingClass.id) : undefined;
   if (!classId) {
     const { data: createdClass, error } = await supabase
       .from("classes")
-      .insert({ teacher_id: teacherId, name: "Classe de démonstration", level: "Sixième année primaire", school_year: "2025-2026" })
+      .insert({ teacher_id: teacherId, name: "Classe principale", level: "Sixième année primaire", school_year: "2025-2026" })
       .select("id")
       .single();
-    if (error) throw error;
-    classId = createdClass.id;
+
+    if (error) throw new Error(supabaseRequestMessage("La création de la classe", error));
+    classId = String(createdClass.id);
   }
 
   return { teacherId, classId };
+}
+
+function scoreFromRow(row?: ScoreRow | null) {
+  return {
+    explicite: Number(row?.explicite || 0),
+    inference: Number(row?.inference || 0),
+    lexique: Number(row?.lexique || 0),
+    reformulation: Number(row?.reformulation || 0),
+    application: Number(row?.application || 0),
+    totalScore: Number(row?.total_score || 0)
+  };
+}
+
+export async function loadTeacherState(): Promise<AppState> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error(supabaseConfigMessage());
+
+  const context = await ensureTeacherContext();
+  if (!context) return emptyState;
+
+  const { data: studentRows, error: studentError } = await supabase
+    .from("students")
+    .select("id,name,group_name,pretest_results(explicite,inference,lexique,reformulation,application,total_score),posttest_results(explicite,inference,lexique,reformulation,application,total_score,progression)")
+    .eq("class_id", context.classId)
+    .order("created_at", { ascending: true });
+
+  if (studentError) throw new Error(supabaseRequestMessage("Le chargement des élèves et résultats", studentError));
+
+  const rows = (studentRows || []) as StudentRow[];
+  const students: StudentResult[] = rows.map((student) => ({
+    id: student.id,
+    name: student.name,
+    ...scoreFromRow(student.pretest_results?.[0]),
+    groupName: student.group_name || undefined
+  }));
+
+  const posttests = rows.reduce<PostTestResult[]>((items, student) => {
+      const posttest = student.posttest_results?.[0];
+      if (!posttest) return items;
+
+      items.push({
+        id: student.id,
+        name: student.name,
+        ...scoreFromRow(posttest),
+        groupName: student.group_name || undefined,
+        progression: Number(posttest.progression || 0)
+      });
+
+      return items;
+    }, []);
+
+  const { data: activityRows, error: activityError } = await supabase
+    .from("generated_activities")
+    .select("id,group_name,theme,skill,difficulty,question_count,session_id,generated_text,created_at")
+    .eq("class_id", context.classId)
+    .order("created_at", { ascending: false });
+
+  if (activityError) throw new Error(supabaseRequestMessage("Le chargement des activités différenciées", activityError));
+
+  const activities: GeneratedActivity[] = ((activityRows || []) as ActivityRow[]).map((activity) => ({
+    id: activity.id,
+    groupName: activity.group_name || "G1",
+    theme: activity.theme || "",
+    skill: activity.skill || "explicite",
+    difficulty: activity.difficulty || "",
+    questionCount: activity.question_count || 5,
+    content: activity.generated_text || "",
+    createdAt: activity.created_at || new Date().toISOString(),
+    sessionId: activity.session_id || undefined
+  }));
+
+  return { students, posttests, activities };
 }
 
 export async function savePretestForCurrentTeacher(students: StudentResult[]) {
@@ -70,9 +179,12 @@ export async function savePretestForCurrentTeacher(students: StudentResult[]) {
       group_name: student.groupName || null
     }))
   );
-  if (studentError) throw studentError;
 
-  await supabase.from("pretest_results").delete().in("student_id", students.map((student) => student.id));
+  if (studentError) throw new Error(supabaseRequestMessage("L'enregistrement des élèves", studentError));
+
+  const { error: deleteError } = await supabase.from("pretest_results").delete().in("student_id", students.map((student) => student.id));
+  if (deleteError) throw new Error(supabaseRequestMessage("La mise à jour du pré-test", deleteError));
+
   const { error: resultError } = await supabase.from("pretest_results").insert(
     students.map((student) => ({
       student_id: student.id,
@@ -84,25 +196,47 @@ export async function savePretestForCurrentTeacher(students: StudentResult[]) {
       total_score: student.totalScore
     }))
   );
-  if (resultError) throw resultError;
+
+  if (resultError) throw new Error(supabaseRequestMessage("L'enregistrement du pré-test", resultError));
 }
 
 export async function savePosttestForCurrentTeacher(posttest: PostTestResult) {
   const supabase = getSupabaseClient();
   if (!supabase) return;
 
-  await supabase.from("posttest_results").delete().eq("student_id", posttest.id);
-  const { error } = await supabase.from("posttest_results").insert({
+  const { error: deleteError } = await supabase.from("posttest_results").delete().eq("student_id", posttest.id);
+  if (deleteError) throw new Error(supabaseRequestMessage("La mise à jour du post-test", deleteError));
+
+  const { data, error } = await supabase
+    .from("posttest_results")
+    .insert({
+      student_id: posttest.id,
+      explicite: posttest.explicite,
+      inference: posttest.inference,
+      lexique: posttest.lexique,
+      reformulation: posttest.reformulation,
+      application: posttest.application,
+      total_score: posttest.totalScore,
+      progression: posttest.progression
+    })
+    .select("id")
+    .single();
+
+  if (error) throw new Error(supabaseRequestMessage("L'enregistrement du post-test", error));
+
+  const context = await ensureTeacherContext();
+  if (!context) return;
+
+  const { error: progressError } = await supabase.from("progress_tracking").insert({
+    class_id: context.classId,
     student_id: posttest.id,
-    explicite: posttest.explicite,
-    inference: posttest.inference,
-    lexique: posttest.lexique,
-    reformulation: posttest.reformulation,
-    application: posttest.application,
-    total_score: posttest.totalScore,
+    posttest_result_id: data.id,
+    pretest_total: posttest.totalScore - posttest.progression,
+    posttest_total: posttest.totalScore,
     progression: posttest.progression
   });
-  if (error) throw error;
+
+  if (progressError) throw new Error(supabaseRequestMessage("L'enregistrement du suivi des progrès", progressError));
 }
 
 export async function saveGeneratedActivityForCurrentTeacher(activity: GeneratedActivity) {
@@ -117,9 +251,24 @@ export async function saveGeneratedActivityForCurrentTeacher(activity: Generated
     theme: activity.theme,
     skill: activity.skill,
     difficulty: activity.difficulty,
+    question_count: activity.questionCount,
+    session_id: activity.sessionId || null,
     generated_text: activity.content,
     questions: [],
     correction: ""
   });
-  if (error) throw error;
+
+  if (error) throw new Error(supabaseRequestMessage("L'enregistrement de l'activité", error));
+}
+
+export async function saveActivitySessionForCurrentTeacher(activityId: string, sessionId: string) {
+  const supabase = getSupabaseClient();
+  if (!supabase) return;
+
+  const { error } = await supabase
+    .from("generated_activities")
+    .update({ session_id: sessionId || null })
+    .eq("id", activityId);
+
+  if (error) throw new Error(supabaseRequestMessage("L'association de l'activité à la séance", error));
 }
