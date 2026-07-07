@@ -2,20 +2,21 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { Save, Sparkles } from "lucide-react";
-import { groupAverage, groupLabels, skillLabels, skills, weakSkillsByGroup } from "@/lib/analysis";
+import { groupAverage, groupLabels, skillLabels, weakSkillsByGroup } from "@/lib/analysis";
 import { loadCurrentAppState } from "@/lib/state-loader";
-import { saveGeneratedActivityForCurrentTeacher } from "@/lib/teacher-data";
 import { saveState } from "@/lib/storage";
-import type { AppState, GeneratedActivity, GenerationResult, GroupName, GroupPromptPayload, Skill } from "@/types";
+import type { AppState, GeneratedActivity, GenerationResult, GroupName, GroupPromptPayload } from "@/types";
 import { Card, Page, PageHeader, buttonClass, inputClass, secondaryButtonClass } from "@/components/ui";
 
 function generationToContent(result: GenerationResult) {
   if (result.groupVersions) {
-    return (["G1", "G2", "G3"] as const)
+    const groupContent = (["G1", "G2", "G3"] as const)
       .map((group) => {
         const version = result.groupVersions?.[group];
         if (!version) return "";
         return `${groupLabels[group]}
+
+Chemin adapté au groupe
 
 Texte :
 ${version.text}
@@ -31,6 +32,7 @@ ${version.feedbackPedagogique}`;
       })
       .filter(Boolean)
       .join("\n\n---\n\n");
+    return `Thème commun : ${result.theme}\n\nObjectif commun : ${result.objectifCommun || "Comprendre le texte proposé."}\n\n${groupContent}`;
   }
 
   return `Texte généré :
@@ -97,6 +99,7 @@ function GroupResultCard({ activity, group }: { activity: GeneratedActivity; gro
         <h3 className="text-lg font-bold text-ink">{groupLabels[group]}</h3>
         <span className="rounded-full bg-teal/10 px-3 py-1 text-xs font-semibold text-teal">{activity.difficulty}</span>
       </div>
+      <p className="mt-3 rounded-lg bg-gold/10 p-3 text-sm font-semibold text-ink">Chemin adapté au groupe</p>
       <div className="mt-4 grid gap-4 text-sm leading-6 text-ink/80">
         <div>
           <p className="font-bold text-ink">Texte</p>
@@ -196,8 +199,9 @@ export default function GenerationPage() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [form, setForm] = useState({ groupName: "G1" as GroupName, theme: "La protection de l'environnement", skill: "explicite" as Skill, difficulty: "Guidée", questionCount: 5 });
-  const [teacherPrompt, setTeacherPrompt] = useState("Génère un texte narratif sur l'entraide avec des questions de compréhension adaptées à chaque groupe.");
+  const [commonTheme, setCommonTheme] = useState("La protection de l’environnement");
+  const [commonObjective, setCommonObjective] = useState("Comprendre un texte et construire le sens à partir d’indices.");
+  const [teacherPrompt, setTeacherPrompt] = useState("Prépare trois chemins pédagogiques adaptés aux besoins observés dans le diagnostic.");
 
   useEffect(() => {
     loadCurrentAppState().then(({ state: loadedState, warning }) => {
@@ -223,6 +227,8 @@ export default function GenerationPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           consignePedagogique: teacherPrompt,
+          theme: commonTheme,
+          objectifCommun: commonObjective,
           groupes: groupPayload,
           niveau: "6e année primaire",
           contexte: "compréhension écrite"
@@ -250,7 +256,7 @@ export default function GenerationPage() {
     const activity: GeneratedActivity = {
       id: crypto.randomUUID(),
       groupName: "G1",
-      theme: data.result.theme || firstWords(teacherPrompt),
+      theme: data.result.theme || commonTheme || firstWords(teacherPrompt),
       skill: "explicite",
       difficulty: "Différenciée G1-G2-G3",
       questionCount: data.result.questions.length,
@@ -266,64 +272,6 @@ export default function GenerationPage() {
     setLoading(false);
   }
 
-  async function generate(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setLoading(true);
-    setMessage("");
-    setError("");
-
-    let data: { result?: GenerationResult; error?: string; message?: string; fallback?: boolean };
-    try {
-      const response = await fetch("/api/generation", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          niveau: "6e année primaire",
-          theme: form.theme,
-          groupe: form.groupName,
-          difficulte: form.difficulty,
-          competence: skillLabels[form.skill],
-          nombreQuestions: form.questionCount
-        })
-      });
-      data = await response.json();
-
-      if (!response.ok) {
-        setError(data.message || errorMessageFromCode(data.error));
-        setLoading(false);
-        return;
-      }
-    } catch {
-      setError("Problème réseau pendant la génération. Vérifiez la connexion puis réessayez.");
-      setLoading(false);
-      return;
-    }
-
-    if (!data.result) {
-      setError(errorMessageFromCode("empty_response"));
-      setLoading(false);
-      return;
-    }
-
-    const activity: GeneratedActivity = {
-      id: crypto.randomUUID(),
-      ...form,
-      content: generationToContent(data.result),
-      result: data.result,
-      createdAt: new Date().toISOString()
-    };
-    const next = { ...state!, activities: [activity, ...state!.activities] };
-    setState(next);
-    saveState(next);
-    try {
-      await saveGeneratedActivityForCurrentTeacher(activity);
-      setMessage(data.fallback ? data.message || errorMessageFromCode("openai_request_failed") : "Activité générée et enregistrée avec Supabase.");
-    } catch (exception) {
-      setError(exception instanceof Error ? exception.message : "L'enregistrement Supabase de l'activité a échoué. Elle reste disponible localement pour cette session.");
-    }
-    setLoading(false);
-  }
-
   return (
     <Page>
       <PageHeader title="Conception des supports" subtitle="Troisième étape : créez des textes, des questions et des activités différenciés selon chaque groupe de besoin." />
@@ -333,10 +281,21 @@ export default function GenerationPage() {
         <Card>
           <form onSubmit={generateFromTeacherPrompt} className="grid gap-4">
             <div>
-              <h2 className="text-xl font-bold">Consigne pédagogique de l'enseignant</h2>
-              <p className="mt-2 text-sm leading-6 text-ink/70">
-                La consigne est envoyée au backend avec les groupes G1, G2 et G3 déjà calculés, le niveau 6e année primaire et le contexte compréhension écrite.
+              <h2 className="text-xl font-bold">Cadre commun de la différenciation</h2>
+              <p className="mt-3 rounded-lg bg-teal/10 p-3 font-semibold text-teal">
+                Même objectif d’apprentissage, chemins différenciés selon les groupes de besoin.
               </p>
+              <p className="mt-2 text-sm leading-6 text-ink/70">
+                Les trois groupes travaillent sur le même thème et poursuivent le même objectif d’apprentissage. Seul le chemin pédagogique est adapté aux besoins de G1, G2 et G3.
+              </p>
+            </div>
+            <div className="grid gap-4 md:grid-cols-2">
+              <label className="grid gap-1 text-sm font-medium">Thème commun aux trois groupes
+                <input className={inputClass} value={commonTheme} onChange={(event) => setCommonTheme(event.target.value)} required />
+              </label>
+              <label className="grid gap-1 text-sm font-medium">Objectif commun
+                <textarea className={`${inputClass} min-h-24 resize-y leading-6`} value={commonObjective} onChange={(event) => setCommonObjective(event.target.value)} required />
+              </label>
             </div>
             <div className="grid gap-3 md:grid-cols-3">
               {groupPayload.map((group) => (
@@ -357,52 +316,22 @@ export default function GenerationPage() {
                 className={`${inputClass} min-h-32 resize-y leading-6`}
                 value={teacherPrompt}
                 onChange={(event) => setTeacherPrompt(event.target.value)}
-                placeholder="Exemple : Génère un texte documentaire sur l'eau avec des questions adaptées à G1, G2 et G3."
+                placeholder="Ajoutez ici des contraintes complémentaires communes à la classe."
               />
             </label>
-            <button className={buttonClass} disabled={loading || !teacherPrompt.trim()}>
+            <div className="grid gap-3 md:grid-cols-3">
+              <p className="rounded-lg bg-paper p-3 text-sm"><strong>G1 — Chemin adapté au groupe :</strong><br />texte court, vocabulaire simple, consigne guidée, questions explicites.</p>
+              <p className="rounded-lg bg-paper p-3 text-sm"><strong>G2 — Chemin adapté au groupe :</strong><br />difficulté moyenne, indices progressifs, justification par le texte.</p>
+              <p className="rounded-lg bg-paper p-3 text-sm"><strong>G3 — Chemin adapté au groupe :</strong><br />texte riche, inférence, reformulation, synthèse ou proposition personnelle.</p>
+            </div>
+            <button className={buttonClass} disabled={loading || !commonTheme.trim() || !commonObjective.trim()}>
               <Sparkles className="h-4 w-4" />
               {loading ? "Génération..." : "Générer avec l'IA"}
             </button>
           </form>
         </Card>
 
-        <div className="grid gap-5 lg:grid-cols-[0.9fr_1.1fr]">
-          <Card>
-          <form onSubmit={generate} className="grid gap-4">
-            <label className="grid gap-1 text-sm font-medium">Groupe cible
-              <select className={inputClass} value={form.groupName} onChange={(event) => setForm({ ...form, groupName: event.target.value as GroupName })}>
-                {(["G1", "G2", "G3"] as const).map((group) => <option key={group} value={group}>{groupLabels[group]}</option>)}
-              </select>
-            </label>
-            <label className="grid gap-1 text-sm font-medium">Thème du texte
-              <input className={inputClass} value={form.theme} onChange={(event) => setForm({ ...form, theme: event.target.value })} />
-            </label>
-            <label className="grid gap-1 text-sm font-medium">Compétence ciblée
-              <select className={inputClass} value={form.skill} onChange={(event) => setForm({ ...form, skill: event.target.value as Skill })}>
-                {skills.map((skill) => <option key={skill} value={skill}>{skillLabels[skill]}</option>)}
-              </select>
-            </label>
-            <label className="grid gap-1 text-sm font-medium">Niveau de difficulté
-              <select className={inputClass} value={form.difficulty} onChange={(event) => setForm({ ...form, difficulty: event.target.value })}>
-                <option>Guidée</option>
-                <option>Intermédiaire</option>
-                <option>Avancée</option>
-              </select>
-            </label>
-            <label className="grid gap-1 text-sm font-medium">Nombre de questions
-              <input className={inputClass} type="number" min="3" max="10" value={form.questionCount} onChange={(event) => setForm({ ...form, questionCount: Number(event.target.value) })} />
-            </label>
-            <button className={buttonClass} disabled={loading}>
-              <Sparkles className="h-4 w-4" />
-              {loading ? "Génération..." : "Générer une activité"}
-            </button>
-          </form>
-          <p className="mt-4 rounded-lg bg-gold/10 p-3 text-sm leading-6 text-ink/75">
-            Le contenu généré par l'IA doit être vérifié, adapté et validé par l'enseignant avant utilisation en classe.
-          </p>
-          </Card>
-          <Card>
+        <Card>
           <h2 className="text-xl font-bold">Activités générées</h2>
           <div className="mt-4 grid gap-4">
             {state.activities.map((activity) => (
@@ -410,13 +339,14 @@ export default function GenerationPage() {
                 <div className="flex flex-wrap gap-2 text-xs font-semibold text-teal">
                   <span>{activity.result?.groupVersions ? "G1-G2-G3" : groupLabels[activity.groupName]}</span><span>{activity.theme}</span><span>{skillLabels[activity.skill]}</span><span>{activity.difficulty}</span>
                 </div>
+                {activity.result?.objectifCommun && <p className="mt-3 rounded-lg bg-teal/10 p-3 text-sm text-ink"><strong>Objectif commun :</strong> {activity.result.objectifCommun}</p>}
                 {activity.teacherPrompt && <p className="mt-2 text-sm leading-6 text-ink/70">Consigne : {activity.teacherPrompt}</p>}
                 <ActivityResult activity={activity} />
               </article>
             ))}
           </div>
-          </Card>
-        </div>
+          <p className="mt-4 rounded-lg bg-gold/10 p-3 text-sm leading-6 text-ink/75">Le contenu généré par l’IA doit être vérifié, adapté et validé par l’enseignant avant utilisation en classe.</p>
+        </Card>
       </div>
     </Page>
   );

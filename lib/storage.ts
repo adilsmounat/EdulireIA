@@ -5,7 +5,9 @@ import { isDemoMode } from "@/lib/demo-mode";
 import type { AppState, PostTestResult, StudentResult } from "@/types";
 
 const STORAGE_KEY = "edulire-ia-state-v2";
-const DEMO_STORAGE_KEY = "edulire-ia-demo-state-v1";
+// Incremented when the embedded demonstration dataset changes materially, so
+// browsers do not keep displaying obsolete activities from a previous deploy.
+const DEMO_STORAGE_KEY = "edulire-ia-demo-state-v2";
 export const emptyState: AppState = {
   students: [],
   posttests: [],

@@ -13,6 +13,7 @@ type GenerationRequest = {
   competence?: string;
   nombreQuestions?: number;
   consignePedagogique?: string;
+  objectifCommun?: string;
   contexte?: string;
   groupes?: GroupPromptPayload[];
 };
@@ -97,6 +98,7 @@ function parseGroupPromptGeneration(content: string): GenerationResult | null {
     return {
       niveau: normalizeString(parsed.niveau, "6e année primaire"),
       theme: normalizeString(parsed.theme, "Consigne libre"),
+      objectifCommun: normalizeString(parsed.objectifCommun, "Comprendre un texte et construire le sens à partir d’indices."),
       groupe: "G1",
       difficulte: normalizeString(parsed.difficulte, "Différenciée"),
       texte: groups.map((group) => `${group}\n${normalizedGroups[group].text}`).join("\n\n"),
@@ -135,10 +137,12 @@ async function generateFromTeacherPrompt(openai: OpenAI, body: GenerationRequest
   const niveau = normalizeString(body.niveau, "6e année primaire");
   const contexte = normalizeString(body.contexte, "compréhension écrite");
   const consignePedagogique = normalizeString(body.consignePedagogique);
+  const theme = normalizeString(body.theme);
+  const objectifCommun = normalizeString(body.objectifCommun);
   const groupes = Array.isArray(body.groupes) ? body.groupes : [];
 
-  if (!consignePedagogique) {
-    return errorResponse(400, "missing_fields", "La consigne pédagogique de l'enseignant est obligatoire.");
+  if (!theme || !objectifCommun) {
+    return errorResponse(400, "missing_fields", "Le thème commun et l’objectif commun sont obligatoires.");
   }
 
   const completion = await openai.chat.completions.create({
@@ -158,18 +162,22 @@ async function generateFromTeacherPrompt(openai: OpenAI, body: GenerationRequest
 Contexte fixe :
 - Niveau scolaire : ${niveau}
 - Contexte : ${contexte}
+- Thème commun obligatoire aux trois groupes : ${theme}
+- Objectif d'apprentissage commun obligatoire : ${objectifCommun}
 - Consigne pédagogique de l'enseignant : ${consignePedagogique}
 
 Groupes déjà calculés par le diagnostic :
 ${formatGroupsForPrompt(groupes) || "- Groupes G1, G2 et G3 présents, effectifs non renseignés."}
 
 Besoins à intégrer automatiquement :
-- G1 : élèves en difficulté, texte court, phrases simples, vocabulaire accessible, questions littérales.
-- G2 : élèves intermédiaires, texte de difficulté moyenne, questions littérales et inférentielles simples.
-- G3 : élèves avancés, texte plus riche, vocabulaire varié, questions d'inférence, justification et reformulation.
+- G1 : texte court, vocabulaire simple, consigne guidée et questions explicites.
+- G2 : texte de difficulté moyenne, indices progressifs et justification par le texte.
+- G3 : texte plus riche, inférence, reformulation, synthèse ou proposition personnelle.
 
 Contraintes :
 - Produire une version complète pour G1, G2 et G3.
+- Conserver strictement le même thème et le même objectif d'apprentissage dans les trois versions.
+- Ne jamais remplacer le thème commun par trois sujets différents : seul le chemin pédagogique varie.
 - Adapter la longueur, le vocabulaire, les questions, les réponses attendues et le feedback pédagogique à chaque groupe.
 - Garder un contenu exploitable directement par un enseignant de 6e année primaire.
 
@@ -177,6 +185,7 @@ Format JSON exact :
 {
   "niveau": "6e année primaire",
   "theme": "titre ou thème synthétique",
+  "objectifCommun": "objectif identique pour G1, G2 et G3",
   "difficulte": "Différenciée",
   "groupVersions": {
     "G1": {
@@ -216,6 +225,11 @@ Format JSON exact :
     return errorResponse(502, "invalid_response", "La réponse OpenAI n'a pas le format attendu.");
   }
 
+  // The teacher's shared frame remains authoritative even if the model tries
+  // to rename it in its JSON response.
+  result.theme = theme;
+  result.objectifCommun = objectifCommun;
+
   return NextResponse.json({ result });
 }
 
@@ -228,8 +242,8 @@ export async function POST(request: Request) {
   }
 
   if (!process.env.OPENAI_API_KEY) {
-    if (normalizeString(body.consignePedagogique)) {
-      return fallbackResponse(fallbackGroupGenerationResult(body.consignePedagogique));
+    if (normalizeString(body.objectifCommun)) {
+      return fallbackResponse(fallbackGroupGenerationResult(body.theme, body.objectifCommun));
     }
     const fallbackGroup = isGroup(body.groupe) ? body.groupe : "G1";
     return fallbackResponse(fallbackGenerationResult(fallbackGroup, body.theme, Number(body.nombreQuestions || 5)));
@@ -237,22 +251,22 @@ export async function POST(request: Request) {
 
   const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
-  if (normalizeString(body.consignePedagogique)) {
+  if (normalizeString(body.objectifCommun)) {
     try {
       return await generateFromTeacherPrompt(openai, body);
     } catch (exception) {
       const error = exception as { status?: number; code?: string; message?: string };
       if (error.status === 402 || error.code === "insufficient_quota") {
-        return fallbackResponse(fallbackGroupGenerationResult(body.consignePedagogique));
+        return fallbackResponse(fallbackGroupGenerationResult(body.theme, body.objectifCommun));
       }
       if (error.status === 401) {
-        return fallbackResponse(fallbackGroupGenerationResult(body.consignePedagogique));
+        return fallbackResponse(fallbackGroupGenerationResult(body.theme, body.objectifCommun));
       }
       if (error.status === 429) {
-        return fallbackResponse(fallbackGroupGenerationResult(body.consignePedagogique));
+        return fallbackResponse(fallbackGroupGenerationResult(body.theme, body.objectifCommun));
       }
 
-      return fallbackResponse(fallbackGroupGenerationResult(body.consignePedagogique));
+      return fallbackResponse(fallbackGroupGenerationResult(body.theme, body.objectifCommun));
     }
   }
 

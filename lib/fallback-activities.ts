@@ -18,13 +18,13 @@ export type GroupActivityTemplate = {
 export const predefinedActivities: Record<GroupName, GroupActivityTemplate> = {
   G1: {
     group: "G1",
-    title: "Le jardin de l'école",
+    title: "Protéger l’environnement : les gestes simples",
     groupTitle: "G1 - Élèves en grande difficulté",
     groupProfile: "Élèves qui ont besoin d'un texte court, d'un vocabulaire simple et d'un guidage étape par étape.",
     difficulties: "Repérage d'informations explicites, compréhension du vocabulaire courant, reformulation d'une idée simple.",
-    objective: "Identifier les informations écrites directement dans un texte court.",
+    objective: "Comprendre comment protéger l’environnement et identifier les gestes responsables présentés dans un texte.",
     readingText:
-      "Le matin, les élèves de la classe arrosent le petit jardin de l'école. Lina ferme le robinet après avoir rempli l'arrosoir. Sami enlève les papiers près des fleurs. La maîtresse remercie les élèves car le jardin devient propre et agréable.",
+      "Pour protéger l’environnement, les élèves agissent dans leur école. Lina ferme le robinet pour économiser l’eau. Sami ramasse les papiers et les place dans une poubelle. Grâce à ces gestes simples, leur école reste propre.",
     instructions:
       "Lis le texte deux fois. Souligne les personnages, puis entoure les actions réalisées par les élèves.",
     questions: [
@@ -42,20 +42,20 @@ export const predefinedActivities: Record<GroupName, GroupActivityTemplate> = {
   },
   G2: {
     group: "G2",
-    title: "La bibliothèque de quartier",
+    title: "Protéger l’environnement : agir ensemble",
     groupTitle: "G2 - Élèves avec acquis partiels",
     groupProfile: "Élèves capables de retrouver l'information principale, mais qui doivent consolider la justification et l'inférence simple.",
     difficulties: "Justification des réponses, liens entre deux informations, vocabulaire en contexte.",
-    objective: "Comprendre un texte de difficulté moyenne et justifier une réponse par un indice du texte.",
+    objective: "Comprendre comment protéger l’environnement et identifier les gestes responsables présentés dans un texte.",
     readingText:
-      "Chaque mercredi, Amine se rend à la bibliothèque de quartier. Il choisit souvent des histoires d'aventure, mais cette semaine il prend un documentaire sur les abeilles. La bibliothécaire lui explique que ces insectes aident les plantes à produire des fruits. Amine décide de présenter ce qu'il a appris à ses camarades.",
+      "Pour mieux protéger l’environnement, la classe observe la quantité de déchets jetés chaque jour. Les élèves découvrent que plusieurs objets peuvent être réutilisés ou triés. Ils installent alors des boîtes de collecte et préparent des affiches pour expliquer leurs choix. Après une semaine, la poubelle ordinaire est moins remplie.",
     instructions:
       "Lis le texte, relève les informations importantes, puis réponds en citant un indice du texte quand c'est possible.",
     questions: [
-      { question: "Quel type de livre Amine choisit-il cette semaine ?", expectedAnswer: "Il choisit un documentaire sur les abeilles." },
-      { question: "Que lui explique la bibliothécaire ?", expectedAnswer: "Elle explique que les abeilles aident les plantes à produire des fruits." },
-      { question: "Pourquoi Amine veut-il parler à ses camarades ?", expectedAnswer: "Il veut partager ce qu'il a appris." },
-      { question: "Quel indice montre qu'Amine aime lire ?", expectedAnswer: "Il va à la bibliothèque chaque mercredi." }
+      { question: "Qu’observent les élèves au début du projet ?", expectedAnswer: "Ils observent la quantité de déchets jetés chaque jour." },
+      { question: "Quelles solutions mettent-ils en place ?", expectedAnswer: "Ils installent des boîtes de collecte et préparent des affiches." },
+      { question: "Pourquoi la poubelle ordinaire est-elle moins remplie ?", expectedAnswer: "Parce que les élèves réutilisent ou trient davantage d’objets." },
+      { question: "Quel indice montre que leur action protège l’environnement ?", expectedAnswer: "Après une semaine, la poubelle ordinaire est moins remplie." }
     ],
     pedagogicalHelp:
       "Demander aux élèves de souligner l'indice qui soutient chaque réponse, puis de formuler une phrase complète.",
@@ -66,25 +66,25 @@ export const predefinedActivities: Record<GroupName, GroupActivityTemplate> = {
   },
   G3: {
     group: "G3",
-    title: "Une décision pour la cour",
+    title: "Protéger l’environnement : imaginer des solutions durables",
     groupTitle: "G3 - Élèves autonomes ou avancés",
     groupProfile: "Élèves autonomes pouvant analyser les intentions, justifier par plusieurs indices et produire une réponse personnelle structurée.",
     difficulties: "Inférences fines, interprétation des intentions, justification par plusieurs indices.",
-    objective: "Interpréter une situation, justifier une réponse et proposer un prolongement écrit.",
+    objective: "Comprendre comment protéger l’environnement et identifier les gestes responsables présentés dans un texte.",
     readingText:
-      "Depuis plusieurs jours, la cour de l'école semble moins accueillante. Les élèves passent près des papiers sans les ramasser et les plus jeunes n'osent plus jouer près du vieux banc. Lors du conseil de classe, Salma propose d'organiser des équipes responsables de la propreté et de créer un coin lecture à l'ombre. Son idée surprend d'abord ses camarades, puis chacun ajoute une proposition.",
+      "Lors du conseil de classe consacré à la protection de l’environnement, Salma remarque que les actions ponctuelles ne suffisent pas toujours. Elle propose de réduire les déchets à la source, de récupérer l’eau de pluie pour les plantes et de mesurer chaque mois les progrès accomplis. Certains camarades hésitent devant ces changements, mais le groupe comprend peu à peu qu’une solution durable exige des efforts réguliers et des décisions collectives.",
     instructions:
-      "Lis attentivement le texte. Réponds aux questions en t'appuyant sur des indices précis, puis rédige une courte proposition pour améliorer la cour.",
+      "Lis attentivement le texte. Réponds aux questions en t'appuyant sur des indices précis, puis rédige une proposition personnelle pour mieux protéger l’environnement.",
     questions: [
-      { question: "Pourquoi la cour semble-t-elle moins accueillante ?", expectedAnswer: "Il y a des papiers et les plus jeunes évitent une partie de la cour." },
-      { question: "Que révèle la proposition de Salma sur son attitude ?", expectedAnswer: "Elle est responsable et cherche une solution collective." },
-      { question: "Pourquoi les camarades ajoutent-ils ensuite des propositions ?", expectedAnswer: "L'idée de Salma les encourage à participer." },
-      { question: "Quels deux indices justifient ton interprétation ?", expectedAnswer: "Les papiers non ramassés, les jeunes qui n'osent plus jouer, puis les propositions du conseil." }
+      { question: "Pourquoi Salma pense-t-elle que les actions ponctuelles ne suffisent pas ?", expectedAnswer: "Parce qu’une protection durable demande des efforts réguliers." },
+      { question: "Que révèlent ses propositions sur sa manière de protéger l’environnement ?", expectedAnswer: "Elle cherche des solutions durables, mesurables et collectives." },
+      { question: "Reformule l’idée principale du texte avec tes propres mots.", expectedAnswer: "Protéger l’environnement exige des actions régulières et une participation collective." },
+      { question: "Propose une autre action durable et justifie son intérêt.", expectedAnswer: "Une proposition personnelle cohérente et argumentée liée à la protection de l’environnement." }
     ],
     pedagogicalHelp:
       "Inviter les élèves à citer deux indices et à distinguer ce qui est écrit de ce qu'ils déduisent.",
     remediationOrExtension:
-      "Approfondissement : rédiger un paragraphe de six lignes présentant une solution argumentée pour la cour.",
+      "Approfondissement : rédiger un paragraphe de six lignes présentant une solution argumentée pour protéger durablement l’environnement.",
     teacherRole:
       "Relancer par des questions de justification, encourager la précision des indices et organiser une mise en commun critique."
   }
@@ -110,20 +110,51 @@ export function fallbackGenerationResult(group: GroupName, theme?: string, quest
   };
 }
 
-export function fallbackGroupGenerationResult(theme?: string): GenerationResult {
+export function fallbackGroupGenerationResult(theme?: string, objectifCommun?: string): GenerationResult {
+  const commonTheme = theme?.trim() || "La protection de l’environnement";
+  const commonObjective = objectifCommun?.trim() || "Comprendre un texte et construire le sens à partir d’indices.";
+  const paths: Record<GroupName, { text: string; questions: GenerationQuestion[]; feedback: string }> = {
+    G1: {
+      text: `${commonTheme} concerne toute la classe. Les élèves observent une situation simple liée à ce thème. Ils repèrent les personnages, le lieu et les actions importantes afin de comprendre le message principal.`,
+      questions: [
+        { question: `Quel est le thème du texte ?`, expectedAnswer: commonTheme },
+        { question: "Quelles informations importantes sont écrites directement dans le texte ?", expectedAnswer: "Les personnages, le lieu et les actions importantes." },
+        { question: "Quel est le message principal ?", expectedAnswer: "Une réponse simple cohérente avec le thème commun." }
+      ],
+      feedback: "Faire lire phrase par phrase, expliquer le vocabulaire et guider le repérage des informations explicites."
+    },
+    G2: {
+      text: `Dans une situation liée au thème « ${commonTheme} », plusieurs indices permettent de comprendre les actions et leurs conséquences. Les élèves relient ces informations, puis justifient leur compréhension en citant des passages précis.`,
+      questions: [
+        { question: "Quelle idée principale se dégage du texte ?", expectedAnswer: `Une idée cohérente avec le thème « ${commonTheme} ».` },
+        { question: "Quel indice du texte justifie cette réponse ?", expectedAnswer: "Un passage précis relevé dans le texte." },
+        { question: "Quel lien peut-on établir entre les actions et leurs conséquences ?", expectedAnswer: "Une relation justifiée à partir des indices du texte." }
+      ],
+      feedback: "Donner des indices progressifs et demander une justification introduite par « parce que » ou appuyée sur une citation."
+    },
+    G3: {
+      text: `Le thème « ${commonTheme} » soulève des choix, des conséquences et différents points de vue. À partir d’indices explicites et implicites, les élèves interprètent la situation, reformulent son enjeu et élaborent une proposition personnelle argumentée.`,
+      questions: [
+        { question: "Quelle intention implicite peut-on déduire du texte ?", expectedAnswer: "Une inférence argumentée à partir de plusieurs indices." },
+        { question: "Reformule l’enjeu principal avec tes propres mots.", expectedAnswer: `Une reformulation fidèle au thème « ${commonTheme} ».` },
+        { question: "Propose une solution personnelle et justifie-la.", expectedAnswer: "Une proposition cohérente, structurée et argumentée." }
+      ],
+      feedback: "Exiger plusieurs indices, une reformulation personnelle et une justification structurée."
+    }
+  };
   const groupVersions = (["G1", "G2", "G3"] as const).reduce((accumulator, group) => {
-    const activity = predefinedActivities[group];
     accumulator[group] = {
-      text: activity.readingText,
-      questions: activity.questions,
-      feedbackPedagogique: `${activity.pedagogicalHelp}\n${activity.remediationOrExtension}`
+      text: paths[group].text,
+      questions: paths[group].questions,
+      feedbackPedagogique: paths[group].feedback
     };
     return accumulator;
   }, {} as NonNullable<GenerationResult["groupVersions"]>);
 
   return {
     niveau: "6e année primaire",
-    theme: theme?.trim() || "Activités différenciées prédéfinies",
+    theme: commonTheme,
+    objectifCommun: commonObjective,
     groupe: "G1",
     difficulte: "Différenciée",
     texte: Object.entries(groupVersions).map(([group, version]) => `${group}\n${version.text}`).join("\n\n"),
@@ -131,8 +162,8 @@ export function fallbackGroupGenerationResult(theme?: string): GenerationResult 
     feedbackPedagogique: "Activités prédéfinies proposées pour poursuivre le travail sans dépendre de l'API OpenAI.",
     activitesDifferenciees: (["G1", "G2", "G3"] as const).map((group) => ({
       group,
-      objective: predefinedActivities[group].objective,
-      instructions: [predefinedActivities[group].instructions, predefinedActivities[group].remediationOrExtension]
+      objective: commonObjective,
+      instructions: [paths[group].feedback]
     })),
     groupVersions
   };

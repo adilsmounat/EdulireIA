@@ -51,6 +51,7 @@ export type DifferentiatedActivity = {
 export type GenerationResult = {
   niveau: string;
   theme: string;
+  objectifCommun?: string;
   groupe: GroupName;
   difficulte: string;
   texte: string;
