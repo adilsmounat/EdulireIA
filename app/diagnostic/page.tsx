@@ -4,6 +4,7 @@ import { ChangeEvent, FormEvent, useEffect, useState } from "react";
 import { Download, RefreshCcw, Upload, UserPlus, Wand2 } from "lucide-react";
 import { assignGroups, computeTotal, skillLabels, skills } from "@/lib/analysis";
 import { demoState } from "@/lib/demo-data";
+import { isDemoMode } from "@/lib/demo-mode";
 import { loadCurrentAppState } from "@/lib/state-loader";
 import { savePretestForCurrentTeacher } from "@/lib/teacher-data";
 import { clearState, emptyState, normalizeStudent, saveState } from "@/lib/storage";
@@ -20,8 +21,10 @@ export default function DiagnosticPage() {
   const [form, setForm] = useState(emptyForm);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [demo, setDemo] = useState(false);
 
   useEffect(() => {
+    setDemo(isDemoMode());
     loadCurrentAppState().then(({ state: loadedState, warning }) => {
       setState(loadedState);
       if (warning) setError(warning);
@@ -133,7 +136,7 @@ export default function DiagnosticPage() {
   function loadDemoData() {
     setState(demoState);
     saveState(demoState);
-    setMessage("Données de démonstration chargées.");
+    setMessage("Les données fictives initiales de la démonstration ont été restaurées.");
     setError("");
   }
 
@@ -141,12 +144,15 @@ export default function DiagnosticPage() {
 
   return (
     <Page>
-      <PageHeader title="Analyse diagnostique" subtitle="Saisissez ou importez les résultats du pré-test pour préparer la répartition en groupes de besoin." />
+      <PageHeader title="Diagnostic initial" subtitle="Première étape : saisissez ou importez les résultats du pré-test afin d’identifier les besoins des élèves." />
+      <div className="mb-5 rounded-lg border border-teal/20 bg-teal/5 p-4 text-sm leading-6 text-ink">
+        Seuils de classification sur 25 : G1 de 0 à 9, G2 de 10 à 17, G3 de 18 à 25. Si l'enseignant choisit un groupe manuellement, ce choix est conservé.
+      </div>
       <div className="grid gap-5 lg:grid-cols-[0.9fr_1.1fr]">
         <Card>
           <h2 className="flex items-center gap-2 text-xl font-bold"><UserPlus className="h-5 w-5 text-teal" />Ajouter un élève</h2>
           <form onSubmit={submit} className="mt-4 grid gap-3">
-            <input className={inputClass} placeholder="Nom ou identifiant" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} />
+            <input className={inputClass} placeholder="Code anonymisé, ex. E01" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} />
             {skills.map((skill) => (
               <label key={skill} className="grid gap-1 text-sm font-medium text-ink/70">
                 {skillLabels[skill]} : de 0 à 5
@@ -165,14 +171,17 @@ export default function DiagnosticPage() {
             <Download className="h-4 w-4" />
             Télécharger le modèle CSV
           </button>
-          <button className={`${secondaryButtonClass} mt-3 w-full`} type="button" onClick={loadDemoData}>
-            Charger des données de démonstration
-          </button>
+          {demo && (
+            <button className={`${secondaryButtonClass} mt-3 w-full`} type="button" onClick={loadDemoData}>
+              <RefreshCcw className="h-4 w-4" />
+              Réinitialiser la démonstration
+            </button>
+          )}
           <button className={`${secondaryButtonClass} mt-3 w-full`} type="button" onClick={resetData}>
             <RefreshCcw className="h-4 w-4" />
             Réinitialiser les données
           </button>
-          <p className="mt-3 text-sm text-ink/60">Colonnes attendues : nom, explicite, inference, lexique, reformulation, application.</p>
+          <p className="mt-3 text-sm text-ink/60">Colonnes attendues : nom, explicite, inference, lexique, reformulation, application. Utilisez un code anonymisé dans la colonne nom.</p>
           {message && <p className="mt-3 rounded-lg bg-teal/10 p-3 text-sm text-teal">{message}</p>}
           {error && <p className="mt-3 rounded-lg bg-coral/10 p-3 text-sm text-coral">{error}</p>}
         </Card>

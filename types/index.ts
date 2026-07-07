@@ -25,6 +25,8 @@ export type GeneratedActivity = {
   difficulty: string;
   questionCount: number;
   content: string;
+  result?: GenerationResult;
+  teacherPrompt?: string;
   createdAt: string;
   sessionId?: string;
 };
@@ -33,4 +35,45 @@ export type AppState = {
   students: StudentResult[];
   posttests: PostTestResult[];
   activities: GeneratedActivity[];
+};
+
+export type GenerationQuestion = {
+  question: string;
+  expectedAnswer: string;
+};
+
+export type DifferentiatedActivity = {
+  group: GroupName;
+  objective: string;
+  instructions: string[];
+};
+
+export type GenerationResult = {
+  niveau: string;
+  theme: string;
+  groupe: GroupName;
+  difficulte: string;
+  texte: string;
+  questions: GenerationQuestion[];
+  feedbackPedagogique: string;
+  activitesDifferenciees: DifferentiatedActivity[];
+  groupVersions?: Record<GroupName, GroupGeneration>;
+  reponsesAttendues?: Record<GroupName, string[]>;
+};
+
+export type GroupGeneration = {
+  text: string;
+  questions: GenerationQuestion[];
+  feedbackPedagogique: string;
+};
+
+export type GroupPromptPayload = {
+  group: GroupName;
+  count: number;
+  averageScore: number;
+  weakSkills: string;
+  students: {
+    name: string;
+    totalScore: number;
+  }[];
 };

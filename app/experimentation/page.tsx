@@ -45,7 +45,7 @@ export default function ExperimentationPage() {
 
   return (
     <Page>
-      <PageHeader title="Mise en œuvre" subtitle="Organisez une expérimentation courte en trois séances et associez les activités générées au déroulement prévu." />
+      <PageHeader title="Expérimentation" subtitle="Quatrième étape : mettez en œuvre les supports différenciés avec les élèves et organisez le déroulement des séances." />
       {warning && <p className="mb-4 rounded-lg bg-coral/10 p-3 text-sm text-coral">{warning}</p>}
       {error && <p className="mb-4 rounded-lg bg-coral/10 p-3 text-sm text-coral">{error}</p>}
       <div className="grid gap-5 lg:grid-cols-3">

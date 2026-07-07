@@ -1,16 +1,27 @@
 import { assignGroups } from "@/lib/analysis";
-import type { AppState, GeneratedActivity, PostTestResult, StudentResult } from "@/types";
+import { predefinedActivities } from "@/lib/fallback-activities";
+import type { AppState, GeneratedActivity, PostTestResult, Skill, StudentResult } from "@/types";
 
 const rawStudents: Omit<StudentResult, "totalScore" | "groupName">[] = [
-  { id: "s1", name: "Aya B.", explicite: 2, inference: 1, lexique: 2, reformulation: 1, application: 2 },
-  { id: "s2", name: "Yassine M.", explicite: 3, inference: 2, lexique: 2, reformulation: 2, application: 2 },
-  { id: "s3", name: "Nour E.", explicite: 4, inference: 3, lexique: 3, reformulation: 3, application: 4 },
-  { id: "s4", name: "Adam T.", explicite: 1, inference: 2, lexique: 1, reformulation: 2, application: 1 },
-  { id: "s5", name: "Salma R.", explicite: 5, inference: 4, lexique: 4, reformulation: 4, application: 5 },
-  { id: "s6", name: "Ilyas K.", explicite: 3, inference: 3, lexique: 2, reformulation: 3, application: 3 },
-  { id: "s7", name: "Maha S.", explicite: 4, inference: 4, lexique: 5, reformulation: 4, application: 4 },
-  { id: "s8", name: "Omar L.", explicite: 2, inference: 2, lexique: 3, reformulation: 1, application: 2 },
-  { id: "s9", name: "Lina H.", explicite: 5, inference: 5, lexique: 4, reformulation: 5, application: 4 }
+  { id: "E01", name: "E01", explicite: 1, inference: 1, lexique: 2, reformulation: 1, application: 1 },
+  { id: "E02", name: "E02", explicite: 2, inference: 1, lexique: 1, reformulation: 2, application: 1 },
+  { id: "E03", name: "E03", explicite: 2, inference: 2, lexique: 2, reformulation: 1, application: 2 },
+  { id: "E04", name: "E04", explicite: 1, inference: 2, lexique: 2, reformulation: 2, application: 2 },
+  { id: "E05", name: "E05", explicite: 3, inference: 2, lexique: 2, reformulation: 2, application: 2 },
+  { id: "E06", name: "E06", explicite: 2, inference: 2, lexique: 3, reformulation: 2, application: 2 },
+  { id: "E07", name: "E07", explicite: 3, inference: 2, lexique: 3, reformulation: 2, application: 2 },
+  { id: "E08", name: "E08", explicite: 3, inference: 3, lexique: 2, reformulation: 2, application: 3 },
+  { id: "E09", name: "E09", explicite: 3, inference: 3, lexique: 3, reformulation: 2, application: 3 },
+  { id: "E10", name: "E10", explicite: 4, inference: 3, lexique: 3, reformulation: 3, application: 3 },
+  { id: "E11", name: "E11", explicite: 4, inference: 3, lexique: 4, reformulation: 3, application: 3 },
+  { id: "E12", name: "E12", explicite: 3, inference: 4, lexique: 4, reformulation: 3, application: 4 },
+  { id: "E13", name: "E13", explicite: 4, inference: 4, lexique: 3, reformulation: 4, application: 3 },
+  { id: "E14", name: "E14", explicite: 4, inference: 4, lexique: 4, reformulation: 3, application: 4 },
+  { id: "E15", name: "E15", explicite: 5, inference: 4, lexique: 4, reformulation: 4, application: 4 },
+  { id: "E16", name: "E16", explicite: 4, inference: 4, lexique: 5, reformulation: 4, application: 4 },
+  { id: "E17", name: "E17", explicite: 5, inference: 4, lexique: 5, reformulation: 4, application: 4 },
+  { id: "E18", name: "E18", explicite: 5, inference: 5, lexique: 4, reformulation: 4, application: 5 },
+  { id: "E19", name: "E19", explicite: 5, inference: 5, lexique: 5, reformulation: 4, application: 5 }
 ];
 
 const students = assignGroups(rawStudents.map((student) => ({ ...student, totalScore: 0 })));
@@ -29,18 +40,45 @@ const posttests: PostTestResult[] = students.map((student, index) => {
 });
 
 export const demoActivities: GeneratedActivity[] = [
-  {
-    id: "a1",
-    groupName: "G1",
-    theme: "La protection de l'eau",
-    skill: "explicite",
-    difficulty: "Guidée",
-    questionCount: 5,
-    createdAt: new Date().toISOString(),
-    sessionId: "seance-1",
-    content:
-      "Texte court : Dans l'école de Lina, les élèves ferment les robinets après chaque lavage des mains. Ils récupèrent aussi l'eau de pluie pour arroser le jardin.\n\nQuestions :\n1. Où se passe l'histoire ?\n2. Que font les élèves après le lavage des mains ?\n3. Pourquoi récupèrent-ils l'eau de pluie ?\n4. Relève deux actions utiles.\n5. Donne un titre au texte.\n\nCorrection proposée : réponses attendues explicites dans le texte."
-  }
+  ...(["G1", "G2", "G3"] as const).map((groupName, index) => {
+    const activity = predefinedActivities[groupName];
+    const skill: Skill = groupName === "G1" ? "explicite" : groupName === "G2" ? "inference" : "reformulation";
+    return {
+      id: `demo-${groupName}`,
+      groupName,
+      theme: activity.title,
+      skill,
+      difficulty: groupName === "G1" ? "Guidée" : groupName === "G2" ? "Intermédiaire" : "Avancée",
+      questionCount: activity.questions.length,
+      createdAt: new Date().toISOString(),
+      sessionId: `seance-${index + 1}`,
+      content: `${activity.groupTitle}
+
+Profil :
+${activity.groupProfile}
+
+Objectif :
+${activity.objective}
+
+Texte :
+${activity.readingText}
+
+Consigne :
+${activity.instructions}
+
+Questions :
+${activity.questions.map((item, questionIndex) => `${questionIndex + 1}. ${item.question}`).join("\n")}
+
+Aide pédagogique :
+${activity.pedagogicalHelp}
+
+Remédiation ou approfondissement :
+${activity.remediationOrExtension}
+
+Rôle de l'enseignant :
+${activity.teacherRole}`
+    };
+  })
 ];
 
 export const demoState: AppState = {

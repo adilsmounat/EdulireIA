@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { BarChart3, BookOpenCheck, ClipboardCheck, FileText, Home, LineChart, LogIn, LogOut, PenLine, Sparkles, UserPlus, UserRound } from "lucide-react";
+import { BarChart3, BookOpenCheck, ClipboardCheck, FileText, FlaskConical, Home, LineChart, LogIn, LogOut, PenLine, UserPlus, Users } from "lucide-react";
+import { InstallPWAButton } from "@/components/InstallPrompt";
 import { disableDemoMode, isDemoMode } from "@/lib/demo-mode";
 import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
 
@@ -15,16 +16,16 @@ const publicLinks = [
 
 const teacherLinks = [
   { href: "/dashboard", label: "Tableau de bord", icon: BarChart3 },
-  { href: "/diagnostic", label: "Diagnostic", icon: PenLine },
-  { href: "/analyse", label: "Analyse", icon: LineChart },
-  { href: "/generation", label: "Génération IA", icon: Sparkles },
-  { href: "/experimentation", label: "Expérimentation", icon: BookOpenCheck },
+  { href: "/diagnostic", label: "Diagnostic initial", icon: PenLine },
+  { href: "/groupes", label: "Groupes de besoin", icon: Users },
+  { href: "/generation", label: "Conception des supports", icon: BookOpenCheck },
+  { href: "/experimentation", label: "Expérimentation", icon: FlaskConical },
   { href: "/evaluation", label: "Évaluation", icon: ClipboardCheck },
-  { href: "/rapport", label: "Rapport", icon: FileText },
-  { href: "/account", label: "Compte", icon: UserRound }
+  { href: "/analyse", label: "Analyse de l’évolution", icon: LineChart },
+  { href: "/rapport", label: "Rapport", icon: FileText }
 ];
 
-const protectedPaths = ["/dashboard", "/diagnostic", "/analyse", "/generation", "/experimentation", "/evaluation", "/rapport", "/account"];
+const protectedPaths = ["/dashboard", "/donnees", "/diagnostic", "/groupes", "/synthese", "/demo", "/analyse", "/generation", "/experimentation", "/evaluation", "/rapport", "/account"];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -32,6 +33,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [demo, setDemo] = useState(false);
   const [checking, setChecking] = useState(true);
+
+  useEffect(() => {
+    if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
+      navigator.serviceWorker.register("/sw.js").catch(() => {
+        // The app remains fully usable if registration fails.
+      });
+    }
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -112,10 +121,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               );
             })}
             {(isAuthenticated || demo) && (
-              <button onClick={logout} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-ink/70 transition hover:bg-white hover:text-ink">
-                <LogOut className="h-4 w-4" />
-                {demo ? "Quitter la démo" : "Déconnexion"}
-              </button>
+              <>
+                <InstallPWAButton />
+                <button onClick={logout} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-ink/70 transition hover:bg-white hover:text-ink">
+                  <LogOut className="h-4 w-4" />
+                  {demo ? "Quitter la démo" : "Déconnexion"}
+                </button>
+              </>
             )}
           </div>
         </div>
@@ -137,10 +149,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             );
           })}
           {(isAuthenticated || demo) && (
-            <button onClick={logout} className="flex shrink-0 items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm font-medium text-ink/75">
-              <LogOut className="h-4 w-4" />
-              {demo ? "Quitter la démo" : "Déconnexion"}
-            </button>
+            <>
+              <InstallPWAButton compact />
+              <button onClick={logout} className="flex shrink-0 items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm font-medium text-ink/75">
+                <LogOut className="h-4 w-4" />
+                {demo ? "Quitter la démo" : "Déconnexion"}
+              </button>
+            </>
           )}
         </div>
       </nav>

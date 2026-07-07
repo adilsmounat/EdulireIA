@@ -52,6 +52,8 @@ Créer un fichier `.env.local` à partir de `.env.example`.
 NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
 OPENAI_API_KEY=
+SUPABASE_SERVICE_ROLE_KEY=
+DEMO_MODE=true
 ```
 
 Si Supabase n'est pas configuré, l'application affiche :
@@ -64,7 +66,7 @@ Le mode démonstration reste disponible sans compte, mais les données ne sont p
 
 ## OpenAI API
 
-Ajouter `OPENAI_API_KEY` pour activer la génération réelle d'activités. Sans clé, `/api/generate-activity` renvoie une activité de démonstration structurée.
+Ajouter `OPENAI_API_KEY` pour activer la génération réelle d'activités. Sans clé ou sans quota, l'application renvoie une activité prédéfinie structurée sans bloquer l'enseignant.
 
 ## Utilisation
 
@@ -114,15 +116,19 @@ Ajouter ces variables dans Vercel pour activer le mode connecté et la générat
 NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
 OPENAI_API_KEY=
+SUPABASE_SERVICE_ROLE_KEY=
+DEMO_MODE=true
 ```
 
-`NEXT_PUBLIC_SUPABASE_URL` et `NEXT_PUBLIC_SUPABASE_ANON_KEY` viennent de `Supabase > Project Settings > API`. `OPENAI_API_KEY` vient de votre compte OpenAI.
+`NEXT_PUBLIC_SUPABASE_URL` et `NEXT_PUBLIC_SUPABASE_ANON_KEY` viennent de `Supabase > Project Settings > API`. `OPENAI_API_KEY` est optionnelle et reste côté serveur. Ne créez jamais `NEXT_PUBLIC_OPENAI_API_KEY`.
 
 ## Déploiement sans Supabase
 
 EduLire IA peut être déployé même si Supabase n'est pas encore configuré. Dans ce cas, les pages de connexion et d'inscription affichent un message clair, et l'utilisateur peut cliquer sur `Essayer en mode démonstration`.
 
-Le mode démonstration utilise le stockage de session du navigateur. Les données servent uniquement au test du prototype et ne sont pas sauvegardées définitivement.
+Le mode démonstration charge automatiquement 19 élèves fictifs depuis le code, sans dépendre de Supabase ni d'une génération IA en direct. Les éventuelles modifications sont conservées dans le `localStorage` du navigateur et le bouton `Réinitialiser la démonstration` restaure le jeu de données initial.
+
+Merci de tester après déploiement sur Vercel pour vérifier que les données apparaissent bien directement à l’ouverture de l’application.
 
 ## Base de données
 

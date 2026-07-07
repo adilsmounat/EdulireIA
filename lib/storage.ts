@@ -1,9 +1,11 @@
 "use client";
 
 import { computeTotal, progressionFor } from "@/lib/analysis";
+import { isDemoMode } from "@/lib/demo-mode";
 import type { AppState, PostTestResult, StudentResult } from "@/types";
 
 const STORAGE_KEY = "edulire-ia-state-v2";
+const DEMO_STORAGE_KEY = "edulire-ia-demo-state-v1";
 export const emptyState: AppState = {
   students: [],
   posttests: [],
@@ -12,7 +14,9 @@ export const emptyState: AppState = {
 
 export function loadState(): AppState {
   if (typeof window === "undefined") return emptyState;
-  const stored = window.sessionStorage.getItem(STORAGE_KEY);
+  const stored = isDemoMode()
+    ? window.localStorage.getItem(DEMO_STORAGE_KEY)
+    : window.sessionStorage.getItem(STORAGE_KEY);
   if (!stored) return emptyState;
 
   try {
@@ -28,10 +32,19 @@ export function loadState(): AppState {
 }
 
 export function saveState(state: AppState) {
-  window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  const serializedState = JSON.stringify(state);
+  if (isDemoMode()) {
+    window.localStorage.setItem(DEMO_STORAGE_KEY, serializedState);
+    return;
+  }
+  window.sessionStorage.setItem(STORAGE_KEY, serializedState);
 }
 
 export function clearState() {
+  if (isDemoMode()) {
+    window.localStorage.removeItem(DEMO_STORAGE_KEY);
+    return;
+  }
   window.sessionStorage.removeItem(STORAGE_KEY);
 }
 

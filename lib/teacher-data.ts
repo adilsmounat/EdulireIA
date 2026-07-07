@@ -9,6 +9,12 @@ type TeacherContext = {
   classId: string;
 };
 
+type TeacherProfileInput = {
+  fullName?: string;
+  schoolName?: string;
+  classLevel?: string;
+};
+
 type ScoreRow = Record<Skill, number> & {
   total_score: number;
 };
@@ -37,7 +43,17 @@ type ActivityRow = {
   created_at: string | null;
 };
 
-export async function ensureTeacherContext(fullName?: string): Promise<TeacherContext | null> {
+export type ExperimentalAssessmentInput = {
+  studentCode: string;
+  classLevel?: string;
+  notes?: string;
+  pretestScore: number;
+  posttestScore: number;
+  maxScore: number;
+  groupLabel: GroupName;
+};
+
+export async function ensureTeacherContext(profile?: string | TeacherProfileInput): Promise<TeacherContext | null> {
   const supabase = getSupabaseClient();
   if (!supabase) return null;
 
@@ -47,7 +63,19 @@ export async function ensureTeacherContext(fullName?: string): Promise<TeacherCo
   const user = authData.user;
   if (!user?.email) return null;
 
-  const profileName = fullName || user.user_metadata?.full_name || user.email;
+  const profileInput = typeof profile === "string" ? { fullName: profile } : profile || {};
+  const profileName = profileInput.fullName || user.user_metadata?.full_name || user.email;
+  const classLevel = profileInput.classLevel || "Sixième année primaire";
+
+  // `profiles` is the new teacher profile table. The legacy `teachers/classes`
+  // tables remain supported so existing deployments keep working during migration.
+  await supabase.from("profiles").upsert({
+    id: user.id,
+    full_name: profileName,
+    role: "teacher",
+    school_name: profileInput.schoolName || null,
+    class_level: classLevel
+  });
   const { data: existingTeacher, error: teacherError } = await supabase
     .from("teachers")
     .select("id")
@@ -82,7 +110,7 @@ export async function ensureTeacherContext(fullName?: string): Promise<TeacherCo
   if (!classId) {
     const { data: createdClass, error } = await supabase
       .from("classes")
-      .insert({ teacher_id: teacherId, name: "Classe principale", level: "Sixième année primaire", school_year: "2025-2026" })
+      .insert({ teacher_id: teacherId, name: "Classe principale", level: classLevel, school_year: "2025-2026" })
       .select("id")
       .single();
 
@@ -259,6 +287,84 @@ export async function saveGeneratedActivityForCurrentTeacher(activity: Generated
   });
 
   if (error) throw new Error(supabaseRequestMessage("L'enregistrement de l'activité", error));
+}
+
+export async function saveExperimentalAssessmentsForCurrentTeacher(rows: ExperimentalAssessmentInput[]) {
+  const supabase = getSupabaseClient();
+  const context = await ensureTeacherContext();
+  if (!supabase || !context || !rows.length) return;
+
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (authError || !authData.user) throw new Error("La session enseignant n'est plus disponible.");
+
+  for (const row of rows) {
+    const code = row.studentCode.trim().toUpperCase();
+    const { data: existingStudent, error: readError } = await supabase
+      .from("students")
+      .select("id")
+      .eq("teacher_id", authData.user.id)
+      .eq("student_code", code)
+      .maybeSingle();
+
+    if (readError) throw new Error(supabaseRequestMessage("La lecture de l'élève anonymisé", readError));
+
+    let studentId = existingStudent?.id ? String(existingStudent.id) : "";
+    if (!studentId) {
+      const { data: createdStudent, error: createError } = await supabase
+        .from("students")
+        .insert({
+          class_id: context.classId,
+          teacher_id: authData.user.id,
+          student_code: code,
+          name: code,
+          code,
+          class_level: row.classLevel || null,
+          notes: row.notes || null,
+          group_name: row.groupLabel
+        })
+        .select("id")
+        .single();
+
+      if (createError) throw new Error(supabaseRequestMessage("La création de l'élève anonymisé", createError));
+      studentId = String(createdStudent.id);
+    } else {
+      const { error: updateError } = await supabase
+        .from("students")
+        .update({
+          class_level: row.classLevel || null,
+          notes: row.notes || null,
+          group_name: row.groupLabel
+        })
+        .eq("id", studentId);
+
+      if (updateError) throw new Error(supabaseRequestMessage("La mise à jour de l'élève anonymisé", updateError));
+    }
+
+    const { data: existingAssessment, error: assessmentReadError } = await supabase
+      .from("assessments")
+      .select("id")
+      .eq("teacher_id", authData.user.id)
+      .eq("student_id", studentId)
+      .maybeSingle();
+
+    if (assessmentReadError) throw new Error(supabaseRequestMessage("La lecture des résultats", assessmentReadError));
+
+    const payload = {
+      teacher_id: authData.user.id,
+      student_id: studentId,
+      pretest_score: row.pretestScore,
+      posttest_score: row.posttestScore,
+      max_score: row.maxScore,
+      group_label: row.groupLabel,
+      updated_at: new Date().toISOString()
+    };
+
+    const { error: assessmentError } = existingAssessment?.id
+      ? await supabase.from("assessments").update(payload).eq("id", existingAssessment.id)
+      : await supabase.from("assessments").insert(payload);
+
+    if (assessmentError) throw new Error(supabaseRequestMessage("L'enregistrement des résultats", assessmentError));
+  }
 }
 
 export async function saveActivitySessionForCurrentTeacher(activityId: string, sessionId: string) {

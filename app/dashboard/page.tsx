@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { average } from "@/lib/analysis";
 import { loadCurrentAppState } from "@/lib/state-loader";
@@ -25,7 +26,7 @@ export default function DashboardPage() {
 
   return (
     <Page>
-      <PageHeader title="Tableau de bord enseignant" subtitle="Une vue synthétique des résultats, des groupes de besoin et des progrès observés." />
+      <PageHeader title="Tableau de bord" subtitle="Suivez la démarche méthodologique, du diagnostic initial jusqu’au rapport final." />
       {warning && <p className="mb-4 rounded-lg bg-coral/10 p-3 text-sm text-coral">{warning}</p>}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Nombre total d'élèves" value={state.students.length} />
@@ -36,6 +37,25 @@ export default function DashboardPage() {
         <StatCard label="Élèves dans G2" value={state.students.filter((s) => s.groupName === "G2").length} tone="gold" />
         <StatCard label="Élèves dans G3" value={state.students.filter((s) => s.groupName === "G3").length} tone="teal" />
       </div>
+      <Card className="mt-6">
+        <h2 className="text-xl font-bold">Démarche méthodologique</h2>
+        <p className="mt-2 text-sm text-ink/65">Suivez les étapes dans l’ordre pour passer du diagnostic à l’analyse descriptive de l’évolution des élèves.</p>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            { href: "/diagnostic", label: "Diagnostic initial" },
+            { href: "/groupes", label: "Groupes de besoin" },
+            { href: "/generation", label: "Conception des supports" },
+            { href: "/experimentation", label: "Expérimentation" },
+            { href: "/evaluation", label: "Évaluation" },
+            { href: "/analyse", label: "Analyse de l’évolution" },
+            { href: "/rapport", label: "Rapport" }
+          ].map((link, index) => (
+            <Link key={link.href} href={link.href} className="rounded-lg border border-black/10 bg-paper px-4 py-3 font-semibold text-ink transition hover:border-teal hover:bg-teal/10">
+              <span className="mr-2 text-teal">{index + 1}.</span>{link.label}
+            </Link>
+          ))}
+        </div>
+      </Card>
       <div className="mt-6 grid gap-5 lg:grid-cols-2">
         <Card>
           <h2 className="text-xl font-bold">Répartition par groupe</h2>

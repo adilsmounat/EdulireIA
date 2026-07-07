@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="EduLire IA">
+  <rect width="512" height="512" rx="112" fill="#287C8E"/>
+  <path d="M128 156c0-22 18-40 40-40h176c22 0 40 18 40 40v220c0 11-9 20-20 20H168c-22 0-40-18-40-40V156Z" fill="#FBFCF8"/>
+  <path d="M168 116h176c22 0 40 18 40 40v20H168c-11 0-20-9-20-20s9-40 20-40Z" fill="#D6A642"/>
+  <path d="M190 230h132M190 276h132M190 322h88" stroke="#17202A" stroke-width="22" stroke-linecap="round"/>
+  <circle cx="356" cy="336" r="54" fill="#D56C55"/>
+  <path d="M335 337l15 15 30-36" fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M99 190c18-14 40-22 64-22h20v190h-20c-24 0-46 8-64 22V190Z" fill="#5F7F6E"/>
+</svg>

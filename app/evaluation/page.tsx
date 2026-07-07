@@ -47,7 +47,7 @@ export default function EvaluationPage() {
 
   return (
     <Page>
-      <PageHeader title="Évaluation" subtitle="Saisissez les résultats du post-test pour comparer les performances et mesurer les progrès individuels." />
+      <PageHeader title="Évaluation" subtitle="Cinquième étape : saisissez les résultats du post-test après la mise en œuvre des supports différenciés." />
       {message && <p className="mb-4 rounded-lg bg-teal/10 p-3 text-sm text-teal">{message}</p>}
       {error && <p className="mb-4 rounded-lg bg-coral/10 p-3 text-sm text-coral">{error}</p>}
       <Card>

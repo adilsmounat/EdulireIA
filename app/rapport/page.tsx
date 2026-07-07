@@ -25,7 +25,7 @@ export default function RapportPage() {
   return (
     <Page>
       <div className="no-print">
-        <PageHeader title="Rapport pédagogique" subtitle="Une synthèse imprimable pour documenter le dispositif, les résultats et les recommandations." />
+        <PageHeader title="Rapport" subtitle="Septième et dernière étape : produisez la synthèse finale de la démarche, des résultats et des recommandations." />
         {warning && <p className="mb-4 rounded-lg bg-coral/10 p-3 text-sm text-coral">{warning}</p>}
         <button className={buttonClass} onClick={() => window.print()}><Printer className="h-4 w-4" />Exporter le rapport</button>
       </div>

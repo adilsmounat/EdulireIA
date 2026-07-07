@@ -21,14 +21,11 @@ export function computeTotal(result: Pick<StudentResult, Skill>): number {
 }
 
 export function assignGroups(students: StudentResult[]): StudentResult[] {
-  const ranked = [...students]
-    .map((student) => ({ ...student, totalScore: computeTotal(student) }))
-    .sort((a, b) => a.totalScore - b.totalScore);
-
-  return ranked.map((student, index) => {
-    const third = Math.ceil(ranked.length / 3);
-    const groupName: GroupName = index < third ? "G1" : index < third * 2 ? "G2" : "G3";
-    return { ...student, groupName };
+  return students.map((student) => {
+    const totalScore = computeTotal(student);
+    if (student.groupName) return { ...student, totalScore };
+    const groupName: GroupName = totalScore <= 9 ? "G1" : totalScore <= 17 ? "G2" : "G3";
+    return { ...student, totalScore, groupName };
   });
 }
 

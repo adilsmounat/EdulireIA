@@ -16,31 +16,45 @@ function LoginForm() {
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState(searchParams.get("message") || "");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+    setMessage("");
+    setLoading(true);
+
     const supabase = getSupabaseClient();
     if (!supabase) {
       setError("Supabase n'est pas encore configuré. Vous pouvez utiliser le mode démonstration ou ajouter les clés dans .env.local.");
+      setLoading(false);
       return;
     }
 
-    const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
+    const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({ email, password });
     if (signInError) {
-      setError("Connexion impossible. Vérifiez votre email et votre mot de passe.");
+      setError("Connexion impossible. Vérifiez l'email et le mot de passe, puis réessayez.");
+      setLoading(false);
+      return;
+    }
+
+    if (!signInData.session || !signInData.user) {
+      setError("Connexion incomplète. Vérifiez si votre email doit être confirmé avant de vous connecter.");
+      setLoading(false);
       return;
     }
 
     try {
       await ensureTeacherContext();
-    } catch (exception) {
-      setError(exception instanceof Error ? exception.message : "Connexion réussie, mais la préparation du profil enseignant a échoué.");
+    } catch {
+      setError("Connexion réussie, mais la préparation de l'espace enseignant a échoué. Réessayez dans quelques instants.");
+      setLoading(false);
       return;
     }
 
     setMessage("Connexion réussie. Redirection vers le tableau de bord.");
-    router.push("/dashboard");
+    router.replace("/dashboard");
+    router.refresh();
   }
 
   function startDemo() {
@@ -63,7 +77,10 @@ function LoginForm() {
             <label className="grid gap-1 text-sm font-medium">Mot de passe
               <input className={inputClass} type="password" value={password} onChange={(event) => setPassword(event.target.value)} required />
             </label>
-            <button className={buttonClass} type="submit"><LogIn className="h-4 w-4" />Se connecter</button>
+            <button className={buttonClass} type="submit" disabled={loading}>
+              <LogIn className="h-4 w-4" />
+              {loading ? "Connexion..." : "Se connecter"}
+            </button>
           </form>
           <button className={`${secondaryButtonClass} mt-3 w-full`} type="button" onClick={startDemo}>
             Essayer en mode démonstration
